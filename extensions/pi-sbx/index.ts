@@ -35,6 +35,8 @@ const ROUTED_TOOLS = new Set(["bash", "edit", "find", "grep", "ls", "read", "wri
 const DEFAULT_COMMAND_TIMEOUT_SECONDS = 60;
 const DEFAULT_GREP_LIMIT = 100;
 const MAX_HOST_TOOL_NAMES = 10;
+const SKILL_READ_GUIDANCE =
+	"Load skills discovered by Pi, including their supporting files, with read and no execution_target; read serves them from the host without approval. Shell commands cannot see skill paths.";
 const EXECUTION_TARGET_DESCRIPTION =
 	'Where to execute this tool call. Omit this or use "sandbox" normally. Use "host" only when sandbox execution cannot perform the operation; host execution requires user approval while sandboxing is active.';
 
@@ -596,13 +598,14 @@ export default function piSbxExtension(pi: ExtensionAPI, overrides: ConnectionOv
 					`Tool execution environment: sbx sandbox ${sandbox}. Pi itself runs on the host; routed tool processes and filesystem operations run in the sandbox.`,
 					`Sandbox working directory: ${sandboxCwd}. Shell commands use Linux paths inside the sandbox; command text is not path-translated. Filesystem tools accept relative paths, host workspace paths, or sandbox paths. Host working directory: ${cwd}.`,
 					'Routed built-in tools accept execution_target: "sandbox" | "host". Omit execution_target or use "sandbox" normally. Use "host" only when absolutely necessary and sandbox execution cannot perform the operation. Every host-targeted routed tool call requires explicit user approval and interrupts the user, so avoid unnecessary or repeated host requests.',
+					SKILL_READ_GUIDANCE,
 					hostTools.length > 0
 						? `Active extension tools that run on the host by default (up to ${MAX_HOST_TOOL_NAMES}): ${hostTools.join(", ")}.`
 						: "No active extension tools run on the host by default.",
 				].join("\n")
 			: state.phase === "host"
 				? "Tool execution environment: host. Sandboxing was explicitly disabled, so Pi tools run directly on the host. execution_target does not require approval in this mode."
-				: `Tool execution environment: sandboxing enabled, ${state.phase}. Routed filesystem and shell tools enforce readiness and never fall back to the host. They become available automatically when the sandbox is ready. Do not repeatedly retry unavailable tools. Explicit execution_target: "host" requires user approval even while waiting. The user can choose /sbx off for host execution. ${state.error ?? ""}`;
+				: `Tool execution environment: sandboxing enabled, ${state.phase}. Routed filesystem and shell tools enforce readiness and never fall back to the host. They become available automatically when the sandbox is ready. Do not repeatedly retry unavailable tools. Explicit execution_target: "host" requires user approval even while waiting. The user can choose /sbx off for host execution. ${SKILL_READ_GUIDANCE} ${state.error ?? ""}`;
 		const systemPrompt = sandbox ? event.systemPrompt.replace(`Current working directory: ${cwd}`, `Current working directory: ${sandboxCwd}`) : event.systemPrompt;
 		return { systemPrompt: `${systemPrompt}\n\n${environment}` };
 	});

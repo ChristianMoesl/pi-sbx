@@ -400,6 +400,7 @@ test("describes connected, waiting and explicitly disabled sandboxing accurately
 	const [sandboxPrompt] = await sandboxed.emit("before_agent_start", { systemPrompt: "base" });
 	assert.match(sandboxPrompt.systemPrompt, /Use "host" only when absolutely necessary/);
 	assert.match(sandboxPrompt.systemPrompt, /requires explicit user approval and interrupts the user/);
+	assert.match(sandboxPrompt.systemPrompt, /Load skills discovered by Pi.*with read and no execution_target/);
 	assert.match(
 		sandboxPrompt.systemPrompt,
 		/Active extension tools that run on the host by default \(up to 10\): host-tool-01, host-tool-02, host-tool-03, host-tool-04, host-tool-05, host-tool-06, host-tool-07, host-tool-08, host-tool-09, host-tool-10\./,
@@ -412,12 +413,14 @@ test("describes connected, waiting and explicitly disabled sandboxing accurately
 	const [waitingPrompt] = await waiting.emit("before_agent_start", { systemPrompt: "base" });
 	assert.match(waitingPrompt.systemPrompt, /sandboxing enabled, waiting/);
 	assert.match(waitingPrompt.systemPrompt, /never fall back to the host/);
+	assert.match(waitingPrompt.systemPrompt, /Shell commands cannot see skill paths/);
 
 	const fallback = createHarness({ host: true });
 	await startHarness(fallback);
 	const [fallbackPrompt] = await fallback.emit("before_agent_start", { systemPrompt: "base" });
 	assert.doesNotMatch(fallbackPrompt.systemPrompt, /Use "host" only when absolutely necessary/);
 	assert.match(fallbackPrompt.systemPrompt, /does not require approval in this mode/);
+	assert.doesNotMatch(fallbackPrompt.systemPrompt, /Load skills discovered by Pi/);
 });
 
 
